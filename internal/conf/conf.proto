@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package conf;
+
+import "google/protobuf/duration.proto";
+
+option go_package = "orionx-marketdata/internal/conf;conf";
+
+message Bootstrap {
+  App app = 1;
+  Server server = 2;
+  Orionx orionx = 3;
+  Log log = 4;
+}
+
+message App {
+  string name = 1;
+  string version = 2;
+}
+
+message Server {
+  message HTTP {
+    string addr = 1;
+    google.protobuf.Duration timeout = 2;
+  }
+  HTTP http = 1;
+}
+
+message Orionx {
+  string pusher_key = 1;
+  string cluster = 2;
+  repeated string markets = 3;
+  message OrderBook {
+    int32 depth_default = 1;
+  }
+  OrderBook orderbook = 4;
+  message Trades {
+    int32 buffer_size = 1;
+  }
+  Trades trades = 5;
+  string api_key = 6;
+  string secret_key = 7;
+}
+
+message Log {
+  string level = 1;
+}

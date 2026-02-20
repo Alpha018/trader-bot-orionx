@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  orion-bot:
+    build: .
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    volumes:
+      - ./configs:/app/configs
+    restart: always
