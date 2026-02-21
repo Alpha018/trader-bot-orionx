@@ -67,11 +67,19 @@ func main() {
 		bc.Orionx.SecretKey = os.Getenv("ORIONX__SECRET_KEY")
 	}
 
+	// Fallback para Base de Datos (Prioridad a variables de entorno)
+	if os.Getenv("DATA__DATABASE__DRIVER") != "" {
+		bc.Data.Database.Driver = os.Getenv("DATA__DATABASE__DRIVER")
+	}
+	if os.Getenv("DATA__DATABASE__SOURCE") != "" {
+		bc.Data.Database.Source = os.Getenv("DATA__DATABASE__SOURCE")
+	}
+
 	if bc.Orionx.PusherKey == "" {
 		panic("pusher_key is required (check .env or config.yaml)")
 	}
 
-	app, cleanup, err := bootstrap.WireApp(bc.Server, bc.Orionx, logger)
+	app, cleanup, err := bootstrap.WireApp(bc.Server, bc.Orionx, bc.Data, logger)
 	if err != nil {
 		panic(err)
 	}

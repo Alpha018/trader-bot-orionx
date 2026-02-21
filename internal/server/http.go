@@ -3,7 +3,7 @@ package server
 import (
 	"orionx-marketdata/internal/conf"
 	"orionx-marketdata/internal/interfaces/http"
-	"orionx-marketdata/internal/interfaces/http/handlers"
+	handlers "orionx-marketdata/internal/interfaces/http/public"
 	"time"
 
 	khttp "github.com/go-kratos/kratos/v2/transport/http"

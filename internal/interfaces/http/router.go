@@ -1,7 +1,7 @@
 package http
 
 import (
-	"orionx-marketdata/internal/interfaces/http/handlers"
+	handlers "orionx-marketdata/internal/interfaces/http/public"
 
 	"github.com/go-kratos/kratos/v2/transport/http"
 )

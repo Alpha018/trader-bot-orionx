@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   orion-bot:
     build: .
@@ -7,6 +5,36 @@ services:
       - "8001:8001"
     env_file:
       - .env
+    depends_on:
+      - postgres-db
+    environment:
+      - DATA__DATABASE__SOURCE=host=postgres-db user=${DB_USER:-orionx} password=${DB_PASSWORD:-orionx_pass} dbname=${DB_NAME:-orionx_db} port=5432 sslmode=disable TimeZone=UTC
+      - GODEBUG=tlskyber=0
     volumes:
       - ./configs:/app/configs
+      - /etc/localtime:/etc/localtime:ro
+    entrypoint: ["./orion-bot", "-conf", "configs/config.yaml"]
+    networks:
+      - orion-net
     restart: always
+
+  postgres-db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-orionx_pass}
+      - POSTGRES_USER=${DB_USER:-orionx}
+      - POSTGRES_DB=${DB_NAME:-orionx_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - orion-net
+    restart: unless-stopped
+
+networks:
+  orion-net:
+    driver: bridge
+
+volumes:
+  pgdata:

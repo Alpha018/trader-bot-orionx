@@ -7,50 +7,79 @@
 package bootstrap
 
 import (
+	"github.com/go-kratos/kratos/v2"
+	"github.com/go-kratos/kratos/v2/log"
+	"github.com/google/wire"
 	"orionx-marketdata/internal/application/marketdata/usecases"
 	"orionx-marketdata/internal/conf"
 	"orionx-marketdata/internal/domain/marketdata/repositories"
-	"orionx-marketdata/internal/infrastructure/orionx/ws"
+	public3 "orionx-marketdata/internal/infrastructure/orionx/graphql/public"
+	public4 "orionx-marketdata/internal/infrastructure/orionx/rest/public"
+	public2 "orionx-marketdata/internal/infrastructure/orionx/ws/public"
 	"orionx-marketdata/internal/infrastructure/persistence/memory"
-	"orionx-marketdata/internal/interfaces/http/handlers"
+	"orionx-marketdata/internal/infrastructure/persistence/postgres"
+	"orionx-marketdata/internal/interfaces/http/public"
+	"orionx-marketdata/internal/interfaces/worker"
 	"orionx-marketdata/internal/server"
-
-	"github.com/go-kratos/kratos/v2"
-	"github.com/go-kratos/kratos/v2/log"
 )
 
 // Injectors from wire.go:
 
 // WireApp init kratos application.
-func WireApp(confServer *conf.Server, orionx *conf.Orionx, logger log.Logger) (*kratos.App, func(), error) {
-	healthHandler := handlers.NewHealthHandler()
+func WireApp(confServer *conf.Server, orionx *conf.Orionx, data *conf.Data, logger log.Logger) (*kratos.App, func(), error) {
+	healthHandler := public.NewHealthHandler()
 	orderBookRepo := memory.NewOrderBookRepo()
 	tradeRepo := wireTradeRepo(orionx)
-	marketDataUseCase := func_usecases_NewMarketDataUseCase(orionx, orderBookRepo, tradeRepo)
-	marketsHandler := handlers.NewMarketsHandler(marketDataUseCase)
-	orderBookHandler := handlers.NewOrderBookHandler(marketDataUseCase)
-	tradesHandler := handlers.NewTradesHandler(marketDataUseCase)
+	marketDataUseCase := wireMarketDataUseCase(orionx, orderBookRepo, tradeRepo)
+	marketsHandler := public.NewMarketsHandler(marketDataUseCase)
+	orderBookHandler := public.NewOrderBookHandler(marketDataUseCase)
+	tradesHandler := public.NewTradesHandler(marketDataUseCase)
 	httpServer := server.NewHTTPServer(confServer, healthHandler, marketsHandler, orderBookHandler, tradesHandler)
 	client, err := wireWSClient(orionx, marketDataUseCase, logger)
 	if err != nil {
 		return nil, nil, err
 	}
-	app := NewApp(logger, httpServer, client)
+	db, err := postgres.NewDB(data)
+	if err != nil {
+		return nil, nil, err
+	}
+	candleRepository := postgres.NewCandleRepo(db)
+	restClient := wireRestClient()
+	v := wireMarkets(orionx)
+	candleWorker := worker.NewCandleWorker(candleRepository, restClient, v, logger)
+	app := NewApp(logger, httpServer, client, candleWorker)
 	return app, func() {
 	}, nil
 }
 
 // wire.go:
 
-func wireWSClient(c *conf.Orionx, uc *usecases.MarketDataUseCase, logger log.Logger) (*ws.Client, error) {
-	return ws.NewClient(c.PusherKey, c.Cluster, c.Markets, uc, logger)
+// ProviderSet is bootstrap providers.
+var ProviderSet = wire.NewSet(server.NewHTTPServer, NewApp)
+
+// RepositoryProviderSet
+var RepositoryProviderSet = wire.NewSet(postgres.NewDB, postgres.NewCandleRepo)
+
+func wireWSClient(c *conf.Orionx, uc *usecases.MarketDataUseCase, logger log.Logger) (*public2.Client, error) {
+	return public2.NewClient(c.PusherKey, c.Cluster, c.Markets, uc, logger)
+}
+
+func wireGraphQLClient(c *conf.Orionx) *public3.Client {
+	return public3.NewGraphQLClient(c.ApiKey, c.SecretKey)
+}
+
+func wireRestClient() *public4.RestClient {
+	return public4.NewRestClient()
 }
 
 func wireTradeRepo(c *conf.Orionx) *memory.TradeRepo {
 	return memory.NewTradeRepo(int(c.Trades.BufferSize))
 }
 
-// this binds the anonymous func from wire.Build
-func func_usecases_NewMarketDataUseCase(c *conf.Orionx, obRepo repositories.OrderBookRepository, tradeRepo repositories.TradeRepository) *usecases.MarketDataUseCase {
+func wireMarketDataUseCase(c *conf.Orionx, obRepo repositories.OrderBookRepository, tradeRepo repositories.TradeRepository) *usecases.MarketDataUseCase {
 	return usecases.NewMarketDataUseCase(obRepo, tradeRepo, c.Markets)
+}
+
+func wireMarkets(c *conf.Orionx) []string {
+	return c.Markets
 }

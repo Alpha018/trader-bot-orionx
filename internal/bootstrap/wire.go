@@ -9,9 +9,13 @@ import (
 	"orionx-marketdata/internal/application/marketdata/usecases"
 	"orionx-marketdata/internal/conf"
 	"orionx-marketdata/internal/domain/marketdata/repositories"
-	"orionx-marketdata/internal/infrastructure/orionx/ws"
+	gql "orionx-marketdata/internal/infrastructure/orionx/graphql/public"
+	"orionx-marketdata/internal/infrastructure/orionx/rest/public"
+	ws "orionx-marketdata/internal/infrastructure/orionx/ws/public"
 	"orionx-marketdata/internal/infrastructure/persistence/memory"
-	"orionx-marketdata/internal/interfaces/http/handlers"
+	"orionx-marketdata/internal/infrastructure/persistence/postgres"
+	handlers "orionx-marketdata/internal/interfaces/http/public"
+	"orionx-marketdata/internal/interfaces/worker"
 	"orionx-marketdata/internal/server"
 
 	"github.com/go-kratos/kratos/v2"
@@ -27,32 +31,45 @@ var ProviderSet = wire.NewSet(
 
 // RepositoryProviderSet
 var RepositoryProviderSet = wire.NewSet(
-	memory.NewOrderBookRepo,
-	wire.Bind(new(repositories.OrderBookRepository), new(*memory.OrderBookRepo)),
-	memory.NewTradeRepo,
-	wire.Bind(new(repositories.TradeRepository), new(*memory.TradeRepo)),
+	postgres.NewDB,
+	postgres.NewCandleRepo,
 )
 
 func wireWSClient(c *conf.Orionx, uc *usecases.MarketDataUseCase, logger log.Logger) (*ws.Client, error) {
 	return ws.NewClient(c.PusherKey, c.Cluster, c.Markets, uc, logger)
 }
 
+func wireGraphQLClient(c *conf.Orionx) *gql.Client {
+	return gql.NewGraphQLClient(c.ApiKey, c.SecretKey)
+}
+
+func wireRestClient() *public.RestClient {
+	return public.NewRestClient()
+}
+
 func wireTradeRepo(c *conf.Orionx) *memory.TradeRepo {
 	return memory.NewTradeRepo(int(c.Trades.BufferSize))
 }
 
+func wireMarketDataUseCase(c *conf.Orionx, obRepo repositories.OrderBookRepository, tradeRepo repositories.TradeRepository) *usecases.MarketDataUseCase {
+	return usecases.NewMarketDataUseCase(obRepo, tradeRepo, c.Markets)
+}
+
+func wireMarkets(c *conf.Orionx) []string {
+	return c.Markets
+}
+
 // WireApp init kratos application.
-func WireApp(*conf.Server, *conf.Orionx, log.Logger) (*kratos.App, func(), error) {
+func WireApp(*conf.Server, *conf.Orionx, *conf.Data, log.Logger) (*kratos.App, func(), error) {
 	panic(wire.Build(
 		ProviderSet,
 		RepositoryProviderSet,
-		wireTradeRepo, // overrides memory.NewTradeRepo to pass size
+		memory.NewOrderBookRepo,
+		wire.Bind(new(repositories.OrderBookRepository), new(*memory.OrderBookRepo)),
+		wireTradeRepo,
+		wire.Bind(new(repositories.TradeRepository), new(*memory.TradeRepo)),
 
-		usecases.NewMarketDataUseCase,
-
-		func(c *conf.Orionx, obRepo repositories.OrderBookRepository, tradeRepo repositories.TradeRepository) *usecases.MarketDataUseCase {
-			return usecases.NewMarketDataUseCase(obRepo, tradeRepo, c.Markets)
-		},
+		wireMarketDataUseCase,
 
 		handlers.NewHealthHandler,
 		handlers.NewMarketsHandler,
@@ -60,5 +77,9 @@ func WireApp(*conf.Server, *conf.Orionx, log.Logger) (*kratos.App, func(), error
 		handlers.NewTradesHandler,
 
 		wireWSClient,
+		wireRestClient,
+
+		worker.NewCandleWorker,
+		wireMarkets,
 	))
 }

@@ -11,6 +11,15 @@ message Bootstrap {
   Server server = 2;
   Orionx orionx = 3;
   Log log = 4;
+  Data data = 5;
+}
+
+message Data {
+  message Database {
+    string driver = 1;
+    string source = 2;
+  }
+  Database database = 1;
 }
 
 message App {

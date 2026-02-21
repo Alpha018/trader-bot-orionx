@@ -6,6 +6,14 @@ type Bootstrap struct {
 	Server *Server `json:"server"`
 	Orionx *Orionx `json:"orionx"`
 	Log    *Log    `json:"log"`
+	Data   *Data   `json:"data"`
+}
+
+type Data struct {
+	Database *struct {
+		Driver string `json:"driver"`
+		Source string `json:"source"`
+	} `json:"database"`
 }
 
 type App struct {
