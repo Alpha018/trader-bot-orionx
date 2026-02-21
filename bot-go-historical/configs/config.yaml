@@ -1,0 +1,28 @@
+app:
+  name: "orionx-marketdata"
+  version: "0.1.0"
+
+server:
+  http:
+    addr: ":8001"
+    timeout: "1s"
+
+orionx:
+  # pusher_key se carga desde el .env (ORIONX_PUSHER_KEY)
+  # pusher_key: "ce386deb63691b2f671c"
+  cluster: "us2"
+  markets:
+    - "BTCCLP"
+    - "ETHCLP"
+  orderbook:
+    depth_default: 50
+  trades:
+    buffer_size: 500
+
+log:
+  level: "debug"
+
+data:
+  database:
+    driver: "postgres"
+    source: "host=localhost user=orionx password=orionx_pass dbname=orionx_db port=5432 sslmode=disable TimeZone=UTC"
