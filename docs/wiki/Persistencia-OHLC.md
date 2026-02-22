@@ -13,7 +13,7 @@ La tabla `candles` en PostgreSQL almacena las velas de 1 minuto con la siguiente
 
 ## Almacenamiento
 
-Se utiliza **GORM** con el driver de Postgres. La configuración de la base de datos se encuentra en `docker-compose.yaml` y la inyección de dependencias en `internal/bootstrap/wire.go`.
+Se utiliza **GORM** con el driver de Postgres. El microservicio **`bot-go-historical`** es el encargado de realizar estas escrituras, mientras que el **`analyzer-python`** consume estos datos para su toma de decisiones.
 
 ### Optimizaciones
 

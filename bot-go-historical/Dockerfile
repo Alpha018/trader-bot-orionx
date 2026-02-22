@@ -15,7 +15,7 @@ COPY bot-go-historical/ .
 RUN go install github.com/google/wire/cmd/wire@latest && \
     wire ./internal/bootstrap
 
-RUN go build -o orion-bot ./cmd/orionx-marketdata/main.go
+RUN go build -o orion-bot ./cmd/orionx-historical/main.go
 
 # Final stage
 FROM alpine:latest
@@ -25,9 +25,9 @@ RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /app
 
 COPY --from=builder /app/bot-go-historical/orion-bot .
-COPY bot-go-historical/configs/ ./configs/
+COPY configs/ ./configs/
 
 # Expose Kratos HTTP port
-EXPOSE 8001
+EXPOSE 8000
 
 ENTRYPOINT ["./orion-bot", "-conf", "configs"]

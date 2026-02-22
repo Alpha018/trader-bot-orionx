@@ -1,24 +1,48 @@
 services:
-  bot-go-realtime:
+  bot-go-marketdata:
     build:
       context: .
-      dockerfile: bot-go-realtime/Dockerfile
-    container_name: bot-go-realtime
+      dockerfile: bot-go-marketdata/Dockerfile
+    container_name: bot-go-marketdata
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8002:8000"
     env_file:
       - .env
     depends_on:
       - postgres-db
     networks:
       - orion-net
+    environment:
+      - DATA__DATABASE__SOURCE=host=postgres-db user=${DB_USER:-orionx} password=${DB_PASSWORD:-orionx_pass} dbname=${DB_NAME:-orionx_db} port=5432 sslmode=disable TimeZone=UTC
+      - GODEBUG=tlskyber=0
+      - ORIONX__API_KEY="" # Isolated
+      - ORIONX__SECRET_KEY="" # Isolated
+    volumes:
+      - ./configs:/app/configs:ro
+      - /etc/localtime:/etc/localtime:ro
+    command: ["-conf", "./configs/config.yaml"]
 
+  bot-go-executor:
+    build:
+      context: .
+      dockerfile: bot-go-executor/Dockerfile
+    container_name: bot-go-executor
+    restart: unless-stopped
+    ports:
+      - "9000:9000" # gRPC
+      - "8001:8000" # Health check HTTP
+    env_file:
+      - .env
+    depends_on:
+      - postgres-db
+    networks:
+      - orion-net
     environment:
       - DATA__DATABASE__SOURCE=host=postgres-db user=${DB_USER:-orionx} password=${DB_PASSWORD:-orionx_pass} dbname=${DB_NAME:-orionx_db} port=5432 sslmode=disable TimeZone=UTC
       - GODEBUG=tlskyber=0
     volumes:
-      - ./bot-go-realtime/configs:/app/configs
+      - ./configs:/app/configs:ro
       - /etc/localtime:/etc/localtime:ro
     command: ["-conf", "./configs/config.yaml"]
 
@@ -28,6 +52,8 @@ services:
       dockerfile: bot-go-historical/Dockerfile
     container_name: bot-go-historical
     restart: unless-stopped
+    ports:
+      - "8003:8000"
     env_file:
       - .env
     depends_on:
@@ -38,7 +64,7 @@ services:
       - DATA__DATABASE__SOURCE=host=postgres-db user=${DB_USER:-orionx} password=${DB_PASSWORD:-orionx_pass} dbname=${DB_NAME:-orionx_db} port=5432 sslmode=disable TimeZone=UTC
       - GODEBUG=tlskyber=0
     volumes:
-      - ./bot-go-historical/configs:/app/configs
+      - ./configs:/app/configs:ro
       - /etc/localtime:/etc/localtime:ro
     command: ["-conf", "./configs/config.yaml"]
 
@@ -52,7 +78,7 @@ services:
       - .env
     depends_on:
       - postgres-db
-      - bot-go-realtime
+      - bot-go-executor
     networks:
       - orion-net
     environment:
@@ -61,8 +87,10 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-orionx_pass}
       - DB_NAME=${DB_NAME:-orionx_db}
       - DB_PORT=5432
+      - EXECUTOR_TARGET=bot-go-executor:9000
     volumes:
       - ./analyzer-python:/app
+      - ./configs:/app/configs:ro
       - /etc/localtime:/etc/localtime:ro
 
   postgres-db:

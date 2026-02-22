@@ -7,60 +7,32 @@
 package bootstrap
 
 import (
-	"orionx-marketdata/internal/conf"
-	"orionx-marketdata/internal/infrastructure/orionx/graphql/public"
-	public4 "orionx-marketdata/internal/infrastructure/orionx/rest/public"
-	"orionx-marketdata/internal/infrastructure/persistence/postgres"
-	"orionx-marketdata/internal/interfaces/worker"
-	"orionx-marketdata/internal/server"
+	"orionx-historical/internal/conf"
+	"orionx-historical/internal/config"
+	"orionx-historical/internal/database"
+	"orionx-historical/internal/domain/historical/controller"
+	"orionx-historical/internal/domain/historical/provider"
+	"orionx-historical/internal/domain/historical/repository"
+	"orionx-historical/internal/domain/historical/service"
+	"orionx-historical/internal/server"
 
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/log"
-	"github.com/google/wire"
-	"gorm.io/gorm"
 )
 
-// Injectors from wire.go:
-
-// WireApp init kratos application.
-func WireApp(confServer *conf.Server, orionx *conf.Orionx, data *conf.Data, logger log.Logger) (*kratos.App, func(), error) {
-	httpServer := server.NewHTTPServer(confServer)
-
-	db, err := postgres.NewDB(data)
+func WireApp(bootstrap *conf.Bootstrap, logger log.Logger) (*kratos.App, func(), error) {
+	configService := config.NewConfigService(bootstrap, logger)
+	httpServer := server.NewHTTPServer(configService)
+	db, err := database.NewDB(configService)
 	if err != nil {
 		return nil, nil, err
 	}
-
-	candleRepository := postgres.NewCandleRepo(db)
-	persistedTradeRepo := wirePersistedTradeRepo(db)
-
-	restClient := wireRestClient()
-	candleWorker := worker.NewMarketDataWorker(candleRepository, persistedTradeRepo, restClient, orionx.Markets, logger)
-	app := NewApp(logger, httpServer, candleWorker)
+	candleRepo := repository.NewCandleRepo(db)
+	tradeRepo := repository.NewTradeRepo(db)
+	galaxyAPI := provider.NewGalaxyAPI(configService)
+	syncService := service.NewSyncService(candleRepo, tradeRepo, galaxyAPI, configService, logger)
+	workerController := controller.NewWorkerController(syncService, logger)
+	app := NewApp(logger, httpServer, workerController)
 	return app, func() {
 	}, nil
-}
-
-// wire.go:
-
-// ProviderSet is bootstrap providers.
-var ProviderSet = wire.NewSet(server.NewHTTPServer, NewApp)
-
-// RepositoryProviderSet
-var RepositoryProviderSet = wire.NewSet(postgres.NewDB, postgres.NewCandleRepo)
-
-func wireGraphQLClient(c *conf.Orionx) *public.Client {
-	return public.NewGraphQLClient(c.ApiKey, c.SecretKey)
-}
-
-func wireRestClient() *public4.RestClient {
-	return public4.NewRestClient()
-}
-
-func wirePersistedTradeRepo(db *gorm.DB) *postgres.PersistedTradeRepo {
-	return postgres.NewPersistedTradeRepo(db)
-}
-
-func wireMarkets(c *conf.Orionx) []string {
-	return c.Markets
 }

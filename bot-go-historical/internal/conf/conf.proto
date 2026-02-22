@@ -4,7 +4,7 @@ package conf;
 
 import "google/protobuf/duration.proto";
 
-option go_package = "orionx-marketdata/internal/conf;conf";
+option go_package = "orionx-historical/internal/conf;conf";
 
 message Bootstrap {
   App app = 1;
@@ -36,19 +36,7 @@ message Server {
 }
 
 message Orionx {
-  string pusher_key = 1;
-  string cluster = 2;
   repeated string markets = 3;
-  message OrderBook {
-    int32 depth_default = 1;
-  }
-  OrderBook orderbook = 4;
-  message Trades {
-    int32 buffer_size = 1;
-  }
-  Trades trades = 5;
-  string api_key = 6;
-  string secret_key = 7;
 }
 
 message Log {

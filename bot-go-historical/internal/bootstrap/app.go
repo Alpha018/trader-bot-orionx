@@ -7,12 +7,12 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
 
-	"orionx-marketdata/internal/interfaces/worker"
+	"orionx-historical/internal/domain/historical/controller"
 )
 
-func NewApp(logger log.Logger, hs *khttp.Server, marketDataWorker *worker.MarketDataWorker) *kratos.App {
+func NewApp(logger log.Logger, hs *khttp.Server, workerController *controller.WorkerController) *kratos.App {
 	return kratos.New(
-		kratos.Name("orionx-marketdata"),
+		kratos.Name("orionx-historical"),
 		kratos.Version("0.1.0"),
 		kratos.Logger(logger),
 		kratos.Server(
@@ -20,10 +20,10 @@ func NewApp(logger log.Logger, hs *khttp.Server, marketDataWorker *worker.Market
 		),
 		// Start the worker for historical data fetching
 		kratos.BeforeStart(func(ctx context.Context) error {
-			return marketDataWorker.Start(ctx)
+			return workerController.Start(ctx)
 		}),
 		kratos.BeforeStop(func(ctx context.Context) error {
-			return marketDataWorker.Stop(ctx)
+			return workerController.Stop(ctx)
 		}),
 	)
 }

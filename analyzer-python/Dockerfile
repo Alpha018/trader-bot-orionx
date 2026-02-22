@@ -13,8 +13,8 @@ COPY analyzer-python/requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copiar los protocolos compartidos
-COPY bot-go-realtime/api /api
+# Copiar los protocolos compartidos (desde el executor o marketdata)
+COPY bot-go-executor/api /api
 
 # Copiar el código fuente del analizador
 COPY analyzer-python/ .
@@ -24,7 +24,7 @@ RUN mkdir -p /stubs
 RUN python -m grpc_tools.protoc -I/api/trading/v1 --python_out=/stubs --grpc_python_out=/stubs /api/trading/v1/trading.proto
 
 # Añadir la carpeta de stubs al PYTHONPATH
-ENV PYTHONPATH="${PYTHONPATH}:/stubs"
+ENV PYTHONPATH="${PYTHONPATH}:/stubs:/app"
 
 # Comando por defecto, ejecutará el script central
-CMD ["python", "-u", "main.py"]
+CMD ["python", "-u", "src/domain/analyzer/controller/cli.py"]
