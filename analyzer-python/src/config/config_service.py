@@ -1,8 +1,8 @@
 import os
 import yaml
-import logging
+from src.config.logger import setup_logger
 
-logger = logging.getLogger(__name__)
+logger = setup_logger("ConfigSvc")
 
 class ConfigService:
     def __init__(self, config_path: str = "/app/configs/config.yaml"):

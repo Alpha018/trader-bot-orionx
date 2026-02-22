@@ -5,6 +5,9 @@ RUN apk add --no-cache git
 
 WORKDIR /app/bot-go-historical
 
+# Copiamos shared-go para resolver el go.mod local con "replace shared-go => ../shared-go"
+COPY shared-go/ /app/shared-go/
+
 # Nota: El contexto de construcción es la raíz del proyecto (.)
 COPY bot-go-historical/go.mod bot-go-historical/go.sum ./
 RUN go mod download

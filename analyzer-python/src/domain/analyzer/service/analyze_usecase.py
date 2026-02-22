@@ -1,12 +1,13 @@
 import time
-import logging
+from typing import Optional, Dict, Any, List
+from src.config.logger import setup_logger
 
-from src.domain.analyzer.service.strategy_service import StrategyService
 from src.domain.analyzer.repository.market_repo import MarketDataRepository
 from src.domain.analyzer.repository.account_repo import AccountRepository
 from src.domain.analyzer.provider.trading_client import TradingExecutorClient
+from src.domain.analyzer.service.strategy_service import StrategyService
 
-logger = logging.getLogger(__name__)
+logger = setup_logger("AnalyzeUseCase")
 
 class AnalyzeMarketUseCase:
     INVESTMENT_PCT = 0.5

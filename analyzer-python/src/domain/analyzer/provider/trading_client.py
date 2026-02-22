@@ -1,6 +1,7 @@
 import grpc
-import logging
+from typing import Dict, Any, Optional
 from src.config.config_service import ConfigService
+from src.config.logger import setup_logger
 
 try:
     import trading_pb2
@@ -8,7 +9,7 @@ try:
 except ImportError:
     pass
 
-logger = logging.getLogger(__name__)
+logger = setup_logger("TradingClient")
 
 class TradingExecutorClient:
     def __init__(self, config_service: ConfigService):

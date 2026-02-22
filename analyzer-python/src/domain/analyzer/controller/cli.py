@@ -1,15 +1,16 @@
 import time
-import logging
+import schedule
+from src.config.logger import setup_logger
 
 from src.config.config_service import ConfigService
 from src.database.db import Database
 from src.domain.analyzer.repository.market_repo import MarketDataRepository
 from src.domain.analyzer.repository.account_repo import AccountRepository
 from src.domain.analyzer.provider.trading_client import TradingExecutorClient
+from src.domain.analyzer.service.strategy_service import StrategyService
 from src.domain.analyzer.service.analyze_usecase import AnalyzeMarketUseCase
 
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-logger = logging.getLogger(__name__)
+logger = setup_logger("AnalyzerCLI")
 
 def run_scheduler():
     logger.info("Analyzer Python starting (Vertical Slicing Refactored).")

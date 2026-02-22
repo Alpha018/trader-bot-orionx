@@ -7,6 +7,8 @@ import (
 	"orionx-marketdata/internal/bootstrap"
 	"orionx-marketdata/internal/conf"
 
+	sharedlogger "shared-go/logger"
+
 	"github.com/go-kratos/kratos/v2"
 	"github.com/go-kratos/kratos/v2/config"
 	"github.com/go-kratos/kratos/v2/config/env"
@@ -31,10 +33,7 @@ func newApp(logger log.Logger) *kratos.App {
 func main() {
 	flag.Parse()
 
-	logger := log.With(log.NewStdLogger(os.Stdout),
-		"ts", log.DefaultTimestamp,
-		"caller", log.DefaultCaller,
-	)
+	logger := sharedlogger.NewLogger("marketdata", "bot-go-marketdata", "1.0.0")
 
 	// Intentar cargar .env si existe, ignoramos el error si no está
 	_ = godotenv.Load()

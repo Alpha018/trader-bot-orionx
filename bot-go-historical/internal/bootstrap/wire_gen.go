@@ -22,7 +22,8 @@ import (
 
 func WireApp(bootstrap *conf.Bootstrap, logger log.Logger) (*kratos.App, func(), error) {
 	configService := config.NewConfigService(bootstrap, logger)
-	httpServer := server.NewHTTPServer(configService)
+	healthHandler := controller.NewHealthHandler()
+	httpServer := server.NewHTTPServer(configService, healthHandler)
 	db, err := database.NewDB(configService)
 	if err != nil {
 		return nil, nil, err

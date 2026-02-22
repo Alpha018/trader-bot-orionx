@@ -11,6 +11,7 @@ require (
 	google.golang.org/protobuf v1.33.0
 	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.1
+	shared-go v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -38,3 +39,5 @@ require (
 	google.golang.org/grpc v1.61.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace shared-go => ../shared-go

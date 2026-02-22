@@ -10,7 +10,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres-db
+      postgres-db:
+        condition: service_healthy
     networks:
       - orion-net
     environment:
@@ -22,6 +23,11 @@ services:
       - ./configs:/app/configs:ro
       - /etc/localtime:/etc/localtime:ro
     command: ["-conf", "./configs/config.yaml"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   bot-go-executor:
     build:
@@ -35,7 +41,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres-db
+      postgres-db:
+        condition: service_healthy
     networks:
       - orion-net
     environment:
@@ -45,6 +52,11 @@ services:
       - ./configs:/app/configs:ro
       - /etc/localtime:/etc/localtime:ro
     command: ["-conf", "./configs/config.yaml"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   bot-go-historical:
     build:
@@ -57,7 +69,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres-db
+      postgres-db:
+        condition: service_healthy
     networks:
       - orion-net
     environment:
@@ -67,6 +80,11 @@ services:
       - ./configs:/app/configs:ro
       - /etc/localtime:/etc/localtime:ro
     command: ["-conf", "./configs/config.yaml"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   analyzer-python:
     build:
@@ -77,8 +95,10 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres-db
-      - bot-go-executor
+      postgres-db:
+        condition: service_healthy
+      bot-go-executor:
+        condition: service_healthy
     networks:
       - orion-net
     environment:
@@ -106,6 +126,11 @@ services:
     networks:
       - orion-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 networks:
   orion-net:

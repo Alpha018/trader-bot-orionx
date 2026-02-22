@@ -31,6 +31,7 @@ var HistoricalDomainProviderSet = wire.NewSet(
 	provider.NewGalaxyAPI,
 	service.NewSyncService,
 	controller.NewWorkerController,
+	controller.NewHealthHandler,
 )
 
 func WireApp(*conf.Bootstrap, log.Logger) (*kratos.App, func(), error) {

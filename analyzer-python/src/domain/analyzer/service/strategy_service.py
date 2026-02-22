@@ -1,8 +1,8 @@
-from typing import List, Optional
+from typing import List, Dict, Any, Optional
 import pandas as pd
-import logging
+from src.config.logger import setup_logger
 
-logger = logging.getLogger(__name__)
+logger = setup_logger("StrategySvc")
 
 class StrategyService:
     @staticmethod
